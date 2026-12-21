@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 
+// Warna dipisah supaya mudah dipakai ulang (juga untuk inline style)
 export const colors = {
   background: "#0b1220",
   card: "#131c2e",
@@ -8,19 +9,25 @@ export const colors = {
   text: "#f1f5f9",
   muted: "#8b9bb4",
   accent: "#38bdf8",
+
   direct: "#22c55e",
   playoff: "#f59e0b",
   out: "#ef4444",
+
   draw: "#64748b",
   positive: "#4ade80",
   negative: "#f87171",
 };
+
+// EXTERNAL STYLING
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
   },
+
+  // ===== Hero / header =====
 
   hero: {
     paddingTop: 60,
@@ -72,6 +79,8 @@ export const styles = StyleSheet.create({
     marginLeft: 6,
   },
 
+  // ===== Kartu liga =====
+
   card: {
     backgroundColor: colors.card,
     borderRadius: 20,
@@ -122,6 +131,8 @@ export const styles = StyleSheet.create({
     fontWeight: "bold",
     color: colors.muted,
   },
+
+  // ===== Tabel =====
 
   tableHeader: {
     flexDirection: "row",
@@ -227,6 +238,8 @@ export const styles = StyleSheet.create({
     fontWeight: "bold",
     color: colors.text,
   },
+
+  // ===== Legenda & footer =====
 
   legend: {
     flexDirection: "row",
