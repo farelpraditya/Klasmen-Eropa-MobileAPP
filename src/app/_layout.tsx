@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { Href, Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { ActivityIndicator, View } from "react-native";
+
 import MiniPlayer from "../components/MiniPlayer";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { MusicProvider } from "../context/MusicContext";
@@ -16,9 +17,14 @@ function NavigationGuard() {
   const segments = useSegments();
   const router = useRouter();
 
-  const notificationListener = useRef<Notifications.EventSubscription>();
-  const responseListener = useRef<Notifications.EventSubscription>();
+  // Listener notifikasi dengan nilai awal null.
+  const notificationListener = useRef<Notifications.EventSubscription | null>(
+    null,
+  );
 
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
+
+  // Pengaturan navigasi berdasarkan status autentikasi.
   useEffect(() => {
     if (isLoading) return;
 
@@ -29,51 +35,71 @@ function NavigationGuard() {
     } else if (user && onLogin) {
       router.replace("/" as Href);
     }
-  }, [user, isLoading, segments]);
+  }, [user, isLoading, segments, router]);
 
-  // 4.1 & 4.2 — Siklus Hidup Notifikasi & Perutingan Dalam Aplikasi
+  // Siklus hidup notifikasi dan navigasi dari notifikasi.
   useEffect(() => {
-    // Cold-Start: aplikasi dibuka ulang dari kondisi mati karena notifikasi diketuk.
+    let isMounted = true;
+
+    // Cold-Start: aplikasi dibuka melalui notifikasi ketika sebelumnya mati.
     Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (!response) return;
+      if (!isMounted || !response) return;
+
       const data = response.notification.request.content
         .data as MissionNotificationData;
+
       console.log("App launched from killed state by notification:", data);
+
       router.push(resolveNotificationRoute(data) as Href);
     });
 
-    // Latar Depan: notifikasi tiba saat pengguna sedang aktif melihat aplikasi.
-    notificationListener.current = Notifications.addNotificationReceivedListener(
-      (notification) => {
+    // Notifikasi diterima ketika aplikasi sedang aktif.
+    notificationListener.current =
+      Notifications.addNotificationReceivedListener((notification) => {
         console.log(
           "Foreground notification received:",
           notification.request.content,
         );
-      },
-    );
+      });
 
-    // Latar Belakang: pengguna menarik baki notifikasi lalu mengetuk banner.
+    // Pengguna mengetuk notifikasi dari latar belakang.
     responseListener.current =
       Notifications.addNotificationResponseReceivedListener((response) => {
         const data = response.notification.request.content
           .data as MissionNotificationData;
+
         console.log("Notification tapped with payload:", data);
+
         router.push(resolveNotificationRoute(data) as Href);
       });
 
-    // Pembersihan langganan agar tidak ada pendengar zombie / memory leak.
+    // Membersihkan listener ketika komponen dilepas.
     return () => {
+      isMounted = false;
+
       notificationListener.current?.remove();
       responseListener.current?.remove();
+
+      notificationListener.current = null;
+      responseListener.current = null;
     };
-  }, []);
+  }, [router]);
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: {
+            backgroundColor: "#0b0f1a",
+          },
+        }}
+      >
         <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="profile" options={{ title: "Profil" }} />
-        <Stack.Screen name="notifikasi" options={{ title: "Notifikasi" }} />
+
+        <Stack.Screen name="profile" options={{ headerShown: false }} />
+
+        <Stack.Screen name="notifikasi" options={{ headerShown: false }} />
       </Stack>
 
       <MiniPlayer />

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "919313150374",
+    "project_id": "modul-6-mobile-9ae03",
+    "storage_bucket": "modul-6-mobile-9ae03.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:919313150374:android:44c71d6ddfaae96c719f67",
+        "android_client_info": {
+          "package_name": "com.kaloka05.klasemeneropa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlBpIU2nbSfW5vwW4b9zMAp2zYOYOTihM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:919313150374:android:a8339616491ccec0719f67",
+        "android_client_info": {
+          "package_name": "com.kaloka05.modul6"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlBpIU2nbSfW5vwW4b9zMAp2zYOYOTihM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

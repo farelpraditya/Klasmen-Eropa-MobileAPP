@@ -1,11 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+
 import TeamCrest from "../../components/TeamCrest";
 import { pageStyles } from "../../constants/pageStyles";
 import { colors } from "../../constants/styles";
 import { scheduleMatchReminder } from "../../lib/notificationService";
+import {
+  getFavoriteTeamIds,
+  saveFavoriteTeamIds,
+} from "../../lib/urclubNotificationMonitor";
 import {
   formatGoalDiff,
   getFormColor,
@@ -19,19 +24,80 @@ import {
 
 export default function TeamDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
+
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [settingReminder, setSettingReminder] = useState<boolean>(false);
+  const [favoriteLoading, setFavoriteLoading] = useState<boolean>(true);
 
   const team = getTeamById(id);
 
+  // Mengambil status favorit saat halaman detail dibuka.
+  useEffect(() => {
+    let mounted = true;
+
+    getFavoriteTeamIds()
+      .then((ids) => {
+        if (mounted) {
+          setIsFavorite(ids.includes(id));
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load favorite teams:", error);
+        if (mounted) {
+          Alert.alert("Gagal", "Tidak dapat memuat data tim favorit.");
+        }
+      })
+      .finally(() => {
+        if (mounted) {
+          setFavoriteLoading(false);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [id]);
+
+  // Menambah atau menghapus tim dari daftar favorit.
+  async function handleToggleFavorite() {
+    if (!team || favoriteLoading) return;
+
+    try {
+      const ids = await getFavoriteTeamIds();
+
+      const next = ids.includes(team.id)
+        ? ids.filter((favoriteId) => favoriteId !== team.id)
+        : [...ids, team.id];
+
+      await saveFavoriteTeamIds(next);
+
+      setIsFavorite(next.includes(team.id));
+
+      Alert.alert(
+        next.includes(team.id)
+          ? "Ditambahkan ke Favorit"
+          : "Dihapus dari Favorit",
+        next.includes(team.id)
+          ? `${team.name} sekarang dipantau untuk perubahan peringkat.`
+          : `${team.name} tidak lagi dipantau sebagai tim favorit.`,
+      );
+    } catch (error) {
+      console.error("Failed to update favorite team:", error);
+      Alert.alert("Gagal", "Tidak dapat memperbarui daftar tim favorit.");
+    }
+  }
+
+  // Menjadwalkan pengingat pertandingan.
   async function handleSetReminder() {
     if (!team || settingReminder) return;
+
     setSettingReminder(true);
+
     try {
-      // Notifikasi lokal terjadwal: muncul 10 menit lagi, membawa payload
-      // { screen: "/team/[id]", teamId } agar _layout.tsx bisa mengarahkan
-      // kembali ke layar ini saat notifikasi diketuk.
+      // Notifikasi lokal membawa payload agar _layout.tsx
+      // dapat mengarahkan pengguna ke halaman detail tim.
       await scheduleMatchReminder(team.name, team.id, 600);
+
       Alert.alert(
         "Pengingat Disetel",
         `Kamu akan diingatkan tentang ${team.name} dalam 10 menit.`,
@@ -56,10 +122,15 @@ export default function TeamDetail() {
       <View
         style={[
           pageStyles.detailContainer,
-          { alignItems: "center", justifyContent: "center", padding: 24 },
+          {
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 24,
+          },
         ]}
       >
         <Text style={pageStyles.detailName}>Tim tidak ditemukan</Text>
+
         <Pressable
           style={[
             pageStyles.button,
@@ -115,6 +186,7 @@ export default function TeamDetail() {
           countryCode={team.countryCode}
           style={pageStyles.detailFlag}
         />
+
         <Text style={pageStyles.detailName}>{team.name}</Text>
         <Text style={pageStyles.detailCountry}>{team.country}</Text>
 
@@ -129,6 +201,7 @@ export default function TeamDetail() {
               {league ? league.name : "-"}
             </Text>
           </View>
+
           <View style={pageStyles.detailChip}>
             <Ionicons name="podium" size={14} color={colors.accent} />
             <Text style={[pageStyles.detailChipText, { color: colors.text }]}>
@@ -152,6 +225,7 @@ export default function TeamDetail() {
       {formList.length > 0 ? (
         <View style={pageStyles.formCard}>
           <Text style={pageStyles.formTitle}>FORM 5 LAGA TERAKHIR</Text>
+
           <View style={pageStyles.formList}>
             {formList.map((result, index) => (
               <View
@@ -168,48 +242,63 @@ export default function TeamDetail() {
         </View>
       ) : null}
 
+      {/* Tombol favorit */}
       <Pressable
         style={[
           pageStyles.button,
           { backgroundColor: isFavorite ? colors.out : colors.cardAlt },
         ]}
-        onPress={() => setIsFavorite(!isFavorite)}
+        onPress={() => void handleToggleFavorite()}
+        disabled={favoriteLoading}
       >
         <Ionicons
           name={isFavorite ? "heart" : "heart-outline"}
           size={20}
           color="white"
         />
+
         <Text style={[pageStyles.buttonText, { color: "white" }]}>
-          {isFavorite ? "Favorit" : "Tambah ke Favorit"}
+          {favoriteLoading
+            ? "Memuat..."
+            : isFavorite
+              ? "Hapus dari Favorit"
+              : "Tambah ke Favorit"}
         </Text>
       </Pressable>
 
+      {/* Tombol pengingat pertandingan */}
       <Pressable
         style={[pageStyles.button, { backgroundColor: colors.cardAlt }]}
         onPress={handleSetReminder}
         disabled={settingReminder}
       >
         <Ionicons name="alarm-outline" size={20} color={colors.accent} />
+
         <Text style={[pageStyles.buttonText, { color: colors.accent }]}>
           {settingReminder ? "Menyetel..." : "Ingatkan Pertandingan (10 mnt)"}
         </Text>
       </Pressable>
 
+      {/* Navigasi ke tim berikutnya */}
       {nextTeam ? (
         <Pressable
           style={[pageStyles.button, { backgroundColor: colors.accent }]}
           onPress={() =>
-            router.push({ pathname: "/team/[id]", params: { id: nextTeam.id } })
+            router.push({
+              pathname: "/team/[id]",
+              params: { id: nextTeam.id },
+            })
           }
         >
           <Ionicons name="arrow-forward" size={20} color={colors.background} />
+
           <Text style={[pageStyles.buttonText, { color: colors.background }]}>
             Peringkat {position + 1}: {nextTeam.name}
           </Text>
         </Pressable>
       ) : null}
 
+      {/* Tombol kembali */}
       <Pressable
         style={[
           pageStyles.button,
@@ -218,13 +307,11 @@ export default function TeamDetail() {
         onPress={goBack}
       >
         <Ionicons name="arrow-back" size={20} color={colors.text} />
+
         <Text style={[pageStyles.buttonText, { color: colors.text }]}>
           Kembali
         </Text>
       </Pressable>
     </ScrollView>
-    
   );
 }
-
-
