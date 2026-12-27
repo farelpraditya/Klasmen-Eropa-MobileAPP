@@ -19,18 +19,31 @@ export default function CameraCapture({ onCaptured, onCancel }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>("front");
   const [taking, setTaking] = useState<boolean>(false);
+  const [cameraReady, setCameraReady] = useState<boolean>(false);
+
   const cameraRef = useRef<CameraView>(null);
 
   function toggleFacing() {
+    setCameraReady(false);
     setFacing((current) => (current === "front" ? "back" : "front"));
   }
 
   async function takePicture() {
-    if (taking || !cameraRef.current) return;
+    if (taking || !cameraReady || !cameraRef.current) return;
+
     setTaking(true);
+
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
-      if (photo?.uri) onCaptured(photo.uri);
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.7,
+      });
+
+      if (!photo?.uri) {
+        console.warn("Foto tidak berhasil diambil.");
+        return;
+      }
+
+      onCaptured(photo.uri);
     } catch (err) {
       console.warn("Gagal mengambil foto:", err);
     } finally {
@@ -51,9 +64,17 @@ export default function CameraCapture({ onCaptured, onCancel }: Props) {
     return (
       <View style={s.center}>
         <Text style={s.message}>Aplikasi membutuhkan akses kamera</Text>
-        <Pressable style={s.primaryBtn} onPress={requestPermission}>
-          <Text style={s.btnText}>Izinkan Kamera</Text>
-        </Pressable>
+
+        {permission.canAskAgain ? (
+          <Pressable style={s.primaryBtn} onPress={requestPermission}>
+            <Text style={s.btnText}>Izinkan Kamera</Text>
+          </Pressable>
+        ) : (
+          <Text style={s.message}>
+            Silakan aktifkan izin kamera melalui pengaturan perangkat.
+          </Text>
+        )}
+
         <Pressable onPress={onCancel}>
           <Text style={s.link}>Batal</Text>
         </Pressable>
@@ -63,7 +84,12 @@ export default function CameraCapture({ onCaptured, onCancel }: Props) {
 
   return (
     <View style={{ flex: 1 }}>
-      <CameraView ref={cameraRef} style={{ flex: 1 }} facing={facing} />
+      <CameraView
+        ref={cameraRef}
+        style={{ flex: 1 }}
+        facing={facing}
+        onCameraReady={() => setCameraReady(true)}
+      />
 
       <View style={s.controls}>
         <Pressable style={s.sideBtn} onPress={onCancel}>
@@ -71,14 +97,14 @@ export default function CameraCapture({ onCaptured, onCancel }: Props) {
         </Pressable>
 
         <Pressable
-          style={[s.shutter, taking && { opacity: 0.5 }]}
+          style={[s.shutter, (taking || !cameraReady) && { opacity: 0.5 }]}
           onPress={takePicture}
-          disabled={taking}
+          disabled={taking || !cameraReady}
         >
           <View style={s.shutterInner} />
         </Pressable>
 
-        <Pressable style={s.sideBtn} onPress={toggleFacing}>
+        <Pressable style={s.sideBtn} onPress={toggleFacing} disabled={taking}>
           <Ionicons name="camera-reverse" size={26} color="#fff" />
         </Pressable>
       </View>
@@ -94,15 +120,25 @@ const s = StyleSheet.create({
     backgroundColor: colors.background,
     padding: 24,
   },
-  message: { color: colors.text, marginVertical: 12, textAlign: "center" },
+  message: {
+    color: colors.text,
+    marginVertical: 12,
+    textAlign: "center",
+  },
   primaryBtn: {
     backgroundColor: colors.accent,
     paddingVertical: 12,
     paddingHorizontal: 22,
     borderRadius: 10,
   },
-  btnText: { color: "#0b1220", fontWeight: "bold" },
-  link: { color: colors.muted, marginTop: 16 },
+  btnText: {
+    color: "#0b1220",
+    fontWeight: "bold",
+  },
+  link: {
+    color: colors.muted,
+    marginTop: 16,
+  },
   controls: {
     position: "absolute",
     bottom: 36,
