@@ -1,6 +1,9 @@
 import { StyleSheet } from "react-native";
 
+<<<<<<< Updated upstream
 // Warna dipisah supaya mudah dipakai ulang (juga untuk inline style)
+=======
+>>>>>>> Stashed changes
 export const colors = {
   background: "#0b1220",
   card: "#131c2e",
@@ -9,26 +12,38 @@ export const colors = {
   text: "#f1f5f9",
   muted: "#8b9bb4",
   accent: "#38bdf8",
+<<<<<<< Updated upstream
 
   direct: "#22c55e",
   playoff: "#f59e0b",
   out: "#ef4444",
 
+=======
+  direct: "#22c55e",
+  playoff: "#f59e0b",
+  out: "#ef4444",
+>>>>>>> Stashed changes
   draw: "#64748b",
   positive: "#4ade80",
   negative: "#f87171",
 };
 
+<<<<<<< Updated upstream
 // EXTERNAL STYLING
 
+=======
+>>>>>>> Stashed changes
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
   },
 
+<<<<<<< Updated upstream
   // ===== Hero / header =====
 
+=======
+>>>>>>> Stashed changes
   hero: {
     paddingTop: 60,
     paddingHorizontal: 20,
@@ -79,8 +94,11 @@ export const styles = StyleSheet.create({
     marginLeft: 6,
   },
 
+<<<<<<< Updated upstream
   // ===== Kartu liga =====
 
+=======
+>>>>>>> Stashed changes
   card: {
     backgroundColor: colors.card,
     borderRadius: 20,
@@ -132,8 +150,11 @@ export const styles = StyleSheet.create({
     color: colors.muted,
   },
 
+<<<<<<< Updated upstream
   // ===== Tabel =====
 
+=======
+>>>>>>> Stashed changes
   tableHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -239,8 +260,11 @@ export const styles = StyleSheet.create({
     color: colors.text,
   },
 
+<<<<<<< Updated upstream
   // ===== Legenda & footer =====
 
+=======
+>>>>>>> Stashed changes
   legend: {
     flexDirection: "row",
     justifyContent: "space-around",

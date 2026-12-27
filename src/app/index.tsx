@@ -10,12 +10,14 @@ import {
   TextInput,
   View,
 } from "react-native";
+
 import LeagueTable from "../components/LeagueTable";
 import { pageStyles } from "../constants/pageStyles";
 import { colors, styles } from "../constants/styles";
 import { useAuth } from "../context/AuthContext";
 import { useProfile } from "../context/ProfileContext";
 import { leagues, replaceLeagueTeams, teams } from "../data/standings";
+import { startUclNotificationMonitor } from "../lib/urclubNotificationMonitor";
 import { fetchTeams } from "../services/footballService";
 import { FilterId } from "../types";
 
@@ -29,6 +31,7 @@ export default function Index() {
   const { user, signOut } = useAuth();
   const { photoUri } = useProfile();
   const router = useRouter();
+
   const [selectedFilter, setSelectedFilter] = useState<FilterId>("all");
   const [search, setSearch] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
@@ -44,7 +47,9 @@ export default function Index() {
 
   const handleSignOut = async () => {
     if (signingOut) return;
+
     setSigningOut(true);
+
     try {
       await signOut();
     } finally {
@@ -56,8 +61,23 @@ export default function Index() {
     setSearch("");
   }, [selectedFilter]);
 
+  // Mengambil data klasemen dan menjalankan monitor notifikasi.
   useEffect(() => {
     let active = true;
+    let stopMonitor: (() => void) | undefined;
+
+    void startUclNotificationMonitor()
+      .then((stop) => {
+        if (!active) {
+          stop();
+          return;
+        }
+
+        stopMonitor = stop;
+      })
+      .catch((error) => {
+        console.error("Failed to start UCL notification monitor:", error);
+      });
 
     const tasks = leagues.map((league) =>
       fetchTeams(league.id)
@@ -66,6 +86,7 @@ export default function Index() {
             replaceLeagueTeams(league.id, result);
             return { loaded: true, error: null };
           }
+
           return { loaded: false, error: null };
         })
         .catch((err) => ({
@@ -77,18 +98,26 @@ export default function Index() {
     Promise.all(tasks)
       .then((results) => {
         if (!active) return;
-        setFromApi(results.some((r) => r.loaded));
+
+        setFromApi(results.some((result) => result.loaded));
+
         setErrors(
-          results.map((r) => r.error).filter((e): e is string => e !== null),
+          results
+            .map((result) => result.error)
+            .filter((error): error is string => error !== null),
         );
-        setDataVersion((v) => v + 1);
+
+        setDataVersion((version) => version + 1);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       });
 
     return () => {
       active = false;
+      stopMonitor?.();
     };
   }, []);
 
@@ -98,6 +127,7 @@ export default function Index() {
       : leagues.filter((league) => league.id === selectedFilter);
 
   let listHeader: React.ReactElement | undefined;
+
   if (loading) {
     listHeader = (
       <ActivityIndicator
@@ -120,6 +150,7 @@ export default function Index() {
 
   return (
     <View style={styles.container}>
+      {/* Header profil, notifikasi, dan logout */}
       <View
         style={{
           flexDirection: "row",
@@ -143,6 +174,7 @@ export default function Index() {
           ) : (
             <Ionicons name="person-circle" size={28} color={colors.accent} />
           )}
+
           <Text
             numberOfLines={1}
             style={[styles.statText, { marginLeft: 8, flex: 1 }]}
@@ -155,7 +187,11 @@ export default function Index() {
           onPress={() => router.push("/notifikasi" as Href)}
           style={{ paddingHorizontal: 10, paddingVertical: 6 }}
         >
-          <Ionicons name="notifications-outline" size={22} color={colors.accent} />
+          <Ionicons
+            name="notifications-outline"
+            size={22}
+            color={colors.accent}
+          />
         </Pressable>
 
         <Pressable
@@ -184,11 +220,13 @@ export default function Index() {
         </Pressable>
       </View>
 
+      {/* Hero */}
       <View style={styles.hero}>
         <View style={styles.heroTop}>
           <View style={styles.heroIcon}>
             <Ionicons name="football" size={30} color={colors.accent} />
           </View>
+
           <View>
             <Text style={styles.heroTitle}>Klasemen Eropa</Text>
             <Text style={styles.heroSubtitle}>
@@ -202,6 +240,7 @@ export default function Index() {
             <Ionicons name="trophy" size={14} color={colors.accent} />
             <Text style={styles.statText}>{leagues.length} Liga</Text>
           </View>
+
           <View style={styles.statChip}>
             <Ionicons name="people" size={14} color={colors.accent} />
             <Text style={styles.statText}>{teams.length} Tim</Text>
@@ -209,6 +248,7 @@ export default function Index() {
         </View>
       </View>
 
+      {/* Pencarian dan filter */}
       <View style={pageStyles.filterBox}>
         <TextInput
           style={pageStyles.searchInput}
@@ -241,6 +281,7 @@ export default function Index() {
         </View>
       </View>
 
+      {/* Daftar klasemen */}
       <FlatList
         data={visibleLeagues}
         extraData={`${search}-${dataVersion}`}

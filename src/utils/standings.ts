@@ -1,52 +1,64 @@
 import { colors } from "../constants/styles";
-import { teams } from "../data/standings";
+import { leagues, teams } from "../data/standings";
 import { League, LeagueId, Team } from "../types";
 
-// CUSTOM FUNCTION (arrow function)
-export const getPoints = (team: Team): number => team.won * 3 + team.drawn;
+const DIRECT_QUALIFY_MAX = 8;
+const PLAYOFF_MAX = 24;
 
-export const getGoalDiff = (team: Team): number =>
-  team.goalsFor - team.goalsAgainst;
+export function getPoints(team: Team): number {
+  return team.won * 3 + team.drawn;
+}
 
-// Format selisih gol: 5 -> "+5", -3 -> "-3"
-export const formatGoalDiff = (gd: number): string =>
-  gd > 0 ? `+${gd}` : `${gd}`;
+export function getGoalDiff(team: Team): number {
+  return team.goalsFor - team.goalsAgainst;
+}
 
-// URL bendera dari kode negara
-export const getFlagUrl = (code: string): string =>
-  `https://flagcdn.com/w80/${code}.png`;
+export function formatGoalDiff(value: number): string {
+  return value > 0 ? `+${value}` : `${value}`;
+}
 
-// Ambil tim milik 1 liga, lalu urutkan: poin -> selisih gol -> gol masuk
+export function getFlagUrl(countryCode: string): string {
+  return `https://flagcdn.com/w160/${countryCode}.png`;
+}
+
+export function getFormColor(result: string): string {
+  if (result === "W") return colors.direct;
+  if (result === "D") return colors.playoff;
+  return colors.out;
+}
+
+export function getZoneColor(position: number, _league?: League): string {
+  if (position <= DIRECT_QUALIFY_MAX) return colors.direct;
+  if (position <= PLAYOFF_MAX) return colors.playoff;
+  return colors.out;
+}
+
+export function getLeagueById(id: LeagueId): League | undefined {
+  return leagues.find((league) => league.id === id);
+}
+
+export function getTeamById(id?: string): Team | undefined {
+  return teams.find((team) => team.id === id);
+}
+
 export function getSortedTeams(leagueId: LeagueId): Team[] {
-  // filter() membuat array baru, jadi array asli "teams" tidak ikut berubah
   return teams
     .filter((team) => team.leagueId === leagueId)
     .sort((a, b) => {
-      if (getPoints(b) !== getPoints(a)) return getPoints(b) - getPoints(a);
-      if (getGoalDiff(b) !== getGoalDiff(a)) return getGoalDiff(b) - getGoalDiff(a);
-      return b.goalsFor - a.goalsFor;
+      const pointDiff = getPoints(b) - getPoints(a);
+      if (pointDiff !== 0) return pointDiff;
+
+      const goalDiff = getGoalDiff(b) - getGoalDiff(a);
+      if (goalDiff !== 0) return goalDiff;
+
+      const scoredDiff = b.goalsFor - a.goalsFor;
+      if (scoredDiff !== 0) return scoredDiff;
+
+      return a.name.localeCompare(b.name);
     });
 }
 
-// Tentukan warna zona berdasarkan posisi di klasemen
-export function getZoneColor(position: number, league: League): string {
-  if (position <= league.directCount) {
-    return colors.direct;
-  } else if (position <= league.directCount + league.playoffCount) {
-    return colors.playoff;
-  } else {
-    return colors.out;
-  }
-}
-
-// Warna titik form: W = menang, D = seri, L = kalah
-export function getFormColor(result: string): string {
-  switch (result) {
-    case "W":
-      return colors.direct;
-    case "D":
-      return colors.draw;
-    default:
-      return colors.out;
-  }
+export function getTeamPosition(team: Team): number {
+  const sorted = getSortedTeams(team.leagueId);
+  return sorted.findIndex((item) => item.id === team.id) + 1;
 }
