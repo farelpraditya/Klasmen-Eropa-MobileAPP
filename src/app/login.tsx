@@ -1,3 +1,4 @@
+
 import { supabase } from "@/lib/supabase";
 import { useState } from "react";
 import {
@@ -16,7 +17,8 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [callsign, setCallsign] = useState("");
-  const [role, setRole] = useState("PLAYER"); 
+  const [role, setRole] = useState("PLAYER");
+
   const [isRegistering, setIsRegistering] = useState(false);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -26,16 +28,24 @@ export default function LoginScreen() {
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanCallsign = callsign.trim();
-    const cleanRole = role.trim().toLowerCase() || "fan";
+    const cleanRole = role.trim().toUpperCase() || "PLAYER";
 
+    // Validasi email
     if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
-      return setFeedback("Format email tidak valid.");
+      setFeedback("Format email tidak valid.");
+      return;
     }
+
+    // Validasi password
     if (password.length < 6) {
-      return setFeedback("Password minimal 6 karakter.");
+      setFeedback("Password minimal 6 karakter.");
+      return;
     }
+
+    // Validasi callsign
     if (isRegistering && !cleanCallsign) {
-      return setFeedback("CallSign / Nama panggilan wajib diisi.");
+      setFeedback("CallSign / Nama panggilan wajib diisi.");
+      return;
     }
 
     setLoading(true);
@@ -54,26 +64,50 @@ export default function LoginScreen() {
             },
           },
         });
+
         if (error) throw error;
-        if (!data.session) {
+
+        if (data.session) {
           Alert.alert(
-            "Berhasil",
-            "Pendaftaran berhasil. Cek email untuk verifikasi.",
+            "Pendaftaran Berhasil",
+            "Akun berhasil dibuat dan kamu sudah masuk.",
           );
+        } else {
+          Alert.alert(
+            "Pendaftaran Berhasil",
+            "Silakan periksa email untuk melakukan verifikasi akun.",
+          );
+
           setIsRegistering(false);
+          setPassword("");
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
         });
+
         if (error) throw error;
       }
-    } catch (err: any) {
-      setFeedback(err?.message ?? "Terjadi kesalahan.");
+    } catch (err: unknown) {
+      console.error("Authentication error:", err);
+
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Terjadi kesalahan saat melakukan autentikasi.";
+
+      setFeedback(message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSwitchMode = () => {
+    if (loading) return;
+
+    setIsRegistering((previous) => !previous);
+    setFeedback("");
   };
 
   return (
@@ -83,6 +117,7 @@ export default function LoginScreen() {
     >
       <View style={s.card}>
         <Text style={s.title}>Klasemen Eropa</Text>
+
         <Text style={s.subtitle}>
           {isRegistering ? "Buat akun baru" : "Masuk ke akunmu"}
         </Text>
@@ -90,50 +125,74 @@ export default function LoginScreen() {
         {isRegistering && (
           <>
             <Text style={s.label}>CALLSIGN / NAMA PANGGILAN</Text>
+
             <TextInput
               style={s.input}
               value={callsign}
-              onChangeText={setCallsign}
+              onChangeText={(value) => {
+                setCallsign(value);
+                setFeedback("");
+              }}
               placeholder="mis. BolaFan"
               placeholderTextColor="#8b94ad"
               autoCapitalize="none"
               autoCorrect={false}
+              returnKeyType="next"
             />
 
             <Text style={s.label}>ROLE</Text>
+
             <TextInput
               style={s.input}
               value={role}
-              onChangeText={setRole}
+              onChangeText={(value) => {
+                setRole(value);
+                setFeedback("");
+              }}
               placeholder="PLAYER"
               placeholderTextColor="#8b94ad"
               autoCapitalize="characters"
               autoCorrect={false}
+              returnKeyType="next"
             />
           </>
         )}
 
         <Text style={s.label}>EMAIL</Text>
+
         <TextInput
           style={s.input}
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => {
+            setEmail(value);
+            setFeedback("");
+          }}
           placeholder="nama@email.com"
           placeholderTextColor="#8b94ad"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          autoComplete="email"
+          returnKeyType="next"
         />
 
         <Text style={s.label}>PASSWORD</Text>
+
         <TextInput
           style={s.input}
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => {
+            setPassword(value);
+            setFeedback("");
+          }}
           placeholder="Minimal 6 karakter"
           placeholderTextColor="#8b94ad"
           secureTextEntry
           autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete={isRegistering ? "new-password" : "current-password"}
+          returnKeyType="go"
+          onSubmitEditing={handleAuth}
         />
 
         <Pressable
@@ -144,16 +203,15 @@ export default function LoginScreen() {
           {loading ? (
             <ActivityIndicator color="#ffffff" />
           ) : (
-            <Text style={s.btnText}>{isRegistering ? "Daftar" : "Masuk"}</Text>
+            <Text style={s.btnText}>
+              {isRegistering ? "Daftar" : "Masuk"}
+            </Text>
           )}
         </Pressable>
 
         <Pressable
           disabled={loading}
-          onPress={() => {
-            setIsRegistering(!isRegistering);
-            setFeedback("");
-          }}
+          onPress={handleSwitchMode}
         >
           <Text style={s.switch}>
             {isRegistering
@@ -162,7 +220,9 @@ export default function LoginScreen() {
           </Text>
         </Pressable>
 
-        {!!feedback && <Text style={s.feedback}>{feedback}</Text>}
+        {!!feedback && (
+          <Text style={s.feedback}>{feedback}</Text>
+        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -214,7 +274,10 @@ const s = StyleSheet.create({
     alignItems: "center",
     marginTop: 18,
   },
-  btnText: { color: "#ffffff", fontWeight: "800" },
+  btnText: {
+    color: "#ffffff",
+    fontWeight: "800",
+  },
   switch: {
     color: "#8b94ad",
     textAlign: "center",

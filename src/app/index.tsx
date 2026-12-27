@@ -1,8 +1,11 @@
+
 import { Ionicons } from "@expo/vector-icons";
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
+import type { Href } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
   Pressable,
@@ -19,7 +22,7 @@ import { useProfile } from "../context/ProfileContext";
 import { leagues, replaceLeagueTeams, teams } from "../data/standings";
 import { startUclNotificationMonitor } from "../lib/urclubNotificationMonitor";
 import { fetchTeams } from "../services/footballService";
-import { FilterId } from "../types";
+import type { FilterId } from "../types";
 
 const filterTabs: { id: FilterId; label: string }[] = [
   { id: "all", label: "Semua" },
@@ -43,7 +46,7 @@ export default function Index() {
   const displayName =
     (user?.user_metadata?.display_name as string | undefined) ??
     user?.email ??
-    "";
+    "Pengguna";
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -52,6 +55,13 @@ export default function Index() {
 
     try {
       await signOut();
+    } catch (error) {
+      console.error("Logout failed:", error);
+
+      Alert.alert(
+        "Gagal Keluar",
+        "Terjadi kesalahan saat mencoba keluar. Silakan coba lagi.",
+      );
     } finally {
       setSigningOut(false);
     }
@@ -76,14 +86,22 @@ export default function Index() {
         stopMonitor = stop;
       })
       .catch((error) => {
-        console.error("Failed to start UCL notification monitor:", error);
+        console.error(
+          "Failed to start UCL notification monitor:",
+          error,
+        );
       });
 
     const tasks = leagues.map((league) =>
       fetchTeams(league.id)
         .then((result) => {
+          if (!active) {
+            return { loaded: false, error: null };
+          }
+
           if (result.length > 0) {
             replaceLeagueTeams(league.id, result);
+
             return { loaded: true, error: null };
           }
 
@@ -108,6 +126,13 @@ export default function Index() {
         );
 
         setDataVersion((version) => version + 1);
+      })
+      .catch((error) => {
+        if (!active) return;
+
+        console.error("Failed to load league data:", error);
+
+        setErrors(["Gagal mengambil data klasemen. Silakan coba lagi."]);
       })
       .finally(() => {
         if (active) {
@@ -214,7 +239,9 @@ export default function Index() {
                 size={18}
                 color={colors.accent}
               />
-              <Text style={[styles.statText, { marginLeft: 4 }]}>Keluar</Text>
+              <Text style={[styles.statText, { marginLeft: 4 }]}>
+                Keluar
+              </Text>
             </>
           )}
         </Pressable>
