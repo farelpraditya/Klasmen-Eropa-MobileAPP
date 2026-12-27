@@ -1,0 +1,180 @@
+import { StyleSheet } from "react-native";
+import { colors } from "./styles";
+
+export const pageStyles = StyleSheet.create({
+  filterBox: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+  },
+  searchInput: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: colors.text,
+    fontSize: 14,
+  },
+  tabRow: {
+    flexDirection: "row",
+    marginTop: 12,
+  },
+  tab: {
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginRight: 8,
+  },
+  tabActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  tabText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.muted,
+  },
+  tabTextActive: {
+    color: colors.background,
+  },
+  emptyText: {
+    textAlign: "center",
+    color: colors.muted,
+    fontSize: 13,
+    paddingVertical: 20,
+  },
+
+  detailContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  detailContent: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  detailCard: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 20,
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  detailFlag: {
+    width: 72,
+    height: 50,
+    borderRadius: 8,
+    marginBottom: 14,
+  },
+  detailName: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: colors.text,
+    textAlign: "center",
+  },
+  detailCountry: {
+    fontSize: 13,
+    color: colors.muted,
+    marginTop: 4,
+  },
+  detailChipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    marginTop: 14,
+  },
+  detailChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.cardAlt,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    margin: 4,
+  },
+  detailChipText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    marginLeft: 6,
+  },
+  statGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+  statBox: {
+    width: "48%",
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    marginBottom: 12,
+  },
+  statValue: {
+    fontSize: 22,
+    fontWeight: "bold",
+  },
+  statLabel: {
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  formCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    marginBottom: 16,
+  },
+  formTitle: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.muted,
+    marginBottom: 10,
+  },
+  formList: {
+    flexDirection: "row",
+  },
+  formBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 8,
+  },
+  formBadgeText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "white",
+  },
+  button: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginBottom: 10,
+  },
+  buttonText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    marginLeft: 8,
+  },
+  pageStyles: {
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginRight: 8,
+  },
+});
