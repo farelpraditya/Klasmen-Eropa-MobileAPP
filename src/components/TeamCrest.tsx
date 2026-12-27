@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { useState } from "react";
 import { ImageStyle, StyleProp } from "react-native";
+
 import { getFlagUrl } from "../utils/standings";
 
 interface TeamCrestProps {
@@ -15,14 +16,20 @@ export default function TeamCrest({
   style,
 }: TeamCrestProps) {
   const [failed, setFailed] = useState(false);
-  const useCrest = !!crest && !failed;
+
+  const shouldUseCrest = Boolean(crest) && !failed;
+  const imageUri = shouldUseCrest ? crest : getFlagUrl(countryCode);
+
+  function handleImageError() {
+    setFailed(true);
+  }
 
   return (
     <Image
-      source={{ uri: useCrest ? crest : getFlagUrl(countryCode) }}
+      source={{ uri: imageUri }}
       style={style}
       contentFit="contain"
-      onError={() => setFailed(true)}
+      onError={handleImageError}
     />
   );
 }
